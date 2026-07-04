@@ -11,6 +11,7 @@ Requires OpenDeck 2.5.0 or newer
 ## Supported devices
 
 - FIFINE Ampligame D6 (3142:0007)
+- FIFINE Ampligame D6 (3142:0060)
 
 ## Platform support
 
