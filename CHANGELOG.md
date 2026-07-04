@@ -1,5 +1,11 @@
 # Changelog
 
+## [Development]
+
+### 🚀 Features
+
+- Add support for Fifine D6 id 0060
+
 ## [0.2.2] - 2026-04-19
 
 ### 🐛 Bug Fixes
