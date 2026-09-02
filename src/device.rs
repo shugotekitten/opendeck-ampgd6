@@ -285,13 +285,27 @@ pub async fn handle_set_image(device: &Device, evt: SetImageEvent) -> Result<(),
             let image = load_from_memory_with_format(body.as_slice(), image::ImageFormat::Jpeg)?;
 
             let kind = Kind::from_vid_pid(device.vid, device.pid).unwrap(); // Safe to unwrap here, because device is already filtered
+            let format = get_image_format_for_key(&kind, position);
+
+            // mirajazz scales with FilterType::Nearest, which aliases badly when
+            // downscaling. Pre-scale with Lanczos3 so its resize_exact is a no-op.
+            let (tw, th) = format.size;
+            log::debug!(
+                "image for button {}: incoming {}x{}, scaling to {}x{}",
+                position,
+                image.width(),
+                image.height(),
+                tw,
+                th
+            );
+            let image = image.resize_exact(
+                tw as u32,
+                th as u32,
+                image::imageops::FilterType::Lanczos3,
+            );
 
             device
-                .set_button_image(
-                    opendeck_to_device(position),
-                    get_image_format_for_key(&kind, position),
-                    image,
-                )
+                .set_button_image(opendeck_to_device(position), format, image)
                 .await?;
             device.flush().await?;
         }
