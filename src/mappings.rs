@@ -15,16 +15,21 @@ pub const ENCODER_COUNT: usize = 0;
 #[derive(Debug, Clone)]
 pub enum Kind {
     AMPGD6,
+    AMPGD6V2,
 }
 
 pub const FIFINE_VID: u16 = 0x3142;
 pub const AMPGD6_PID: u16 = 0x0007;
+// Later hardware revision, reports as "HOTSPOTEKUSB HID DEMO" but is the same device
+pub const AMPGD6_ALT_PID: u16 = 0x0060;
 
 // Map all queries to usage page 65440 and usage id 1 for now
 pub const AMPGD6_QUERY: DeviceQuery = DeviceQuery::new(65440, 1, FIFINE_VID, AMPGD6_PID);
+pub const AMPGD6_ALT_QUERY: DeviceQuery = DeviceQuery::new(65440, 1, FIFINE_VID, AMPGD6_ALT_PID);
 
-pub const QUERIES: [DeviceQuery; 1] = [
+pub const QUERIES: [DeviceQuery; 2] = [
     AMPGD6_QUERY,
+    AMPGD6_ALT_QUERY,
 ];
 
 /// Returns correct image format for device kind and key
@@ -33,7 +38,9 @@ pub fn get_image_format_for_key(kind: &Kind, _key: u8) -> ImageFormat {
     let size = if kind.protocol_version() == 1 {
         (105, 105)
     } else {
-        (105, 105)
+        // The 0060 revision's panel is 112x112; sending 105 leaves a gap and
+        // smears each row against the fixed framebuffer stride
+        (112, 112)
     };
 
     ImageFormat {
@@ -50,6 +57,7 @@ impl Kind {
         match vid {
             FIFINE_VID => match pid {
                 AMPGD6_PID => Some(Kind::AMPGD6),
+                AMPGD6_ALT_PID => Some(Kind::AMPGD6V2),
                 _ => None,
             },
             _ => None,
@@ -60,6 +68,9 @@ impl Kind {
     pub fn protocol_version(&self) -> usize {
         match self {
             Self::AMPGD6 => 1, // Back to version 1 - the error might be related to button count or initialization
+            // The 0060 revision reports MaxOutputReportSize 1024, so it needs the
+            // larger packet size that mirajazz only uses for protocol version >= 2
+            Self::AMPGD6V2 => 3,
         }
     }
 
@@ -67,7 +78,7 @@ impl Kind {
     /// so we return custom names for all the kinds of devices
     pub fn human_name(&self) -> String {
         match &self {
-            Self::AMPGD6 => "FIFINE Ampligame D6",
+            Self::AMPGD6 | Self::AMPGD6V2 => "FIFINE Ampligame D6",
         }
         .to_string()
     }
@@ -77,6 +88,7 @@ impl Kind {
     pub fn id_suffix(&self) -> String {
         match &self {
             Self::AMPGD6 => "AMPGD6",
+            Self::AMPGD6V2 => "AMPGD6V2",
         }
         .to_string()
     }
