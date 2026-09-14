@@ -19,12 +19,18 @@ pub enum Kind {
 
 pub const FIFINE_VID: u16 = 0x3142;
 pub const AMPGD6_PID: u16 = 0x0007;
+// Second hardware revision of the FIFINE Ampligame D6. Same protocol and packet
+// size as 0x0007, just a different PID - confirmed against the device-model
+// definition in bitfocus/companion-surface-mirabox-stream-dock#49.
+pub const AMPGD6_PID_V2: u16 = 0x0060;
 
 // Map all queries to usage page 65440 and usage id 1 for now
 pub const AMPGD6_QUERY: DeviceQuery = DeviceQuery::new(65440, 1, FIFINE_VID, AMPGD6_PID);
+pub const AMPGD6_QUERY_V2: DeviceQuery = DeviceQuery::new(65440, 1, FIFINE_VID, AMPGD6_PID_V2);
 
-pub const QUERIES: [DeviceQuery; 1] = [
+pub const QUERIES: [DeviceQuery; 2] = [
     AMPGD6_QUERY,
+    AMPGD6_QUERY_V2,
 ];
 
 /// Returns correct image format for device kind and key
@@ -49,7 +55,7 @@ impl Kind {
     pub fn from_vid_pid(vid: u16, pid: u16) -> Option<Self> {
         match vid {
             FIFINE_VID => match pid {
-                AMPGD6_PID => Some(Kind::AMPGD6),
+                AMPGD6_PID | AMPGD6_PID_V2 => Some(Kind::AMPGD6),
                 _ => None,
             },
             _ => None,
