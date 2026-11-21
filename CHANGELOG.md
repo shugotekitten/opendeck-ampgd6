@@ -6,6 +6,10 @@
 
 - Add support for the newer D6 hardware revision `3142:0060` (enumerates as `HOTSPOTEKUSB HID DEMO`): detection via `QUERIES`, protocol v3 (MaxOutputReportSize 1024), 112x112 image format, and Lanczos3 pre-scaling of button images (thanks @jacob5948, #7). Pending validation on real 0060 hardware.
 
+### 🐛 Bug Fixes
+
+- Fix button images on the 0007 revision being cropped on the top/left edges (icons looked stuck to the top-left with dead space bottom/right): the panel is 100x100, not 105x105. Measured on real hardware with a calibration grid.
+
 
 
 ### 🐛 Bug Fixes

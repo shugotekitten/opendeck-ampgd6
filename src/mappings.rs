@@ -34,15 +34,17 @@ pub const QUERIES: [DeviceQuery; 2] = [
 
 /// Returns correct image format for device kind and key
 pub fn get_image_format_for_key(kind: &Kind, _key: u8) -> ImageFormat {
-    // AMPGD6 doesn't need rotation or mirroring - images are displayed normally
-    let size = if kind.protocol_version() == 1 {
-        (105, 105)
-    } else {
-        // The 0060 revision's panel is reported as 112x112 (independently
-        // reverse-engineered in PRs #6 and #7); sending 105 leaves a gap and
-        // smears each row against the fixed framebuffer stride.
+    let size = match kind {
+        // Measured on real 0007 hardware with a calibration grid: the panel shows
+        // exactly 100x100. Anything larger is cropped on the top/left edges, which
+        // makes icons look stuck to the top-left with dead space bottom/right
+        // (the old 105 value had this symptom). Matches the Companion definition.
+        Kind::AMPGD6 => (100, 100),
+        // Reported as 112x112 in PRs #6 and #7. Not verified: the 0007 shows the
+        // same "gap bottom/right" symptom when the image is too LARGE, and the
+        // Companion definition gives 100x100 for both PIDs.
         // TODO: confirm on real 0060 hardware (maintainer owns only 0007).
-        (112, 112)
+        Kind::AMPGD6V2 => (112, 112),
     };
 
     ImageFormat {
