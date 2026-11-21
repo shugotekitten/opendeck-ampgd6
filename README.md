@@ -17,6 +17,7 @@ Requires OpenDeck 2.5.0 or newer
 - Linux: Guaranteed, if stuff breaks - I'll probably catch it before public release
 - Mac: Best effort, no tests before release, things may break, but I probably have means to fix them
 - Windows: Zero effort, no tests before release, if stuff breaks - too bad, it's up to you to contribute fixes
+- Linux ARM64 (e.g. Raspberry Pi 4/5 with a 64-bit OS): community-contributed, no tests before release. Use the separate `opendeck-ampgd6-rpi.plugin.zip` archive
 
 ## Installation
 
@@ -54,6 +55,14 @@ This will build docker image for macOS crosscompilation
 ```sh
 $ just package
 ```
+
+### Building the Linux ARM64 (Raspberry Pi) package
+
+```sh
+$ just package-rpi
+```
+
+This produces `build-rpi/opendeck-ampgd6-rpi.plugin.zip`.
 
 ## Acknowledgments
 
