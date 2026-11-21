@@ -11,6 +11,7 @@ Requires OpenDeck 2.5.0 or newer
 ## Supported devices
 
 - FIFINE Ampligame D6 (3142:0007)
+- FIFINE Ampligame D6 — newer revision (3142:0060), enumerates as `HOTSPOTEKUSB HID DEMO` — community-contributed, pending hardware validation
 
 ## Platform support
 

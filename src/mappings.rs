@@ -38,8 +38,10 @@ pub fn get_image_format_for_key(kind: &Kind, _key: u8) -> ImageFormat {
     let size = if kind.protocol_version() == 1 {
         (105, 105)
     } else {
-        // The 0060 revision's panel is 112x112; sending 105 leaves a gap and
-        // smears each row against the fixed framebuffer stride
+        // The 0060 revision's panel is reported as 112x112 (independently
+        // reverse-engineered in PRs #6 and #7); sending 105 leaves a gap and
+        // smears each row against the fixed framebuffer stride.
+        // TODO: confirm on real 0060 hardware (maintainer owns only 0007).
         (112, 112)
     };
 

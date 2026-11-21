@@ -1,6 +1,12 @@
 # Changelog
 
-## [0.2.2] - 2026-04-19
+## [Unreleased]
+
+### 🚀 Features
+
+- Add support for the newer D6 hardware revision `3142:0060` (enumerates as `HOTSPOTEKUSB HID DEMO`): detection via `QUERIES`, protocol v3 (MaxOutputReportSize 1024), 112x112 image format, and Lanczos3 pre-scaling of button images (thanks @jacob5948, #7). Pending validation on real 0060 hardware.
+
+
 
 ### 🐛 Bug Fixes
 
