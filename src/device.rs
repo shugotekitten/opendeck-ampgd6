@@ -2,6 +2,7 @@ use data_url::DataUrl;
 use image::load_from_memory_with_format;
 use mirajazz::{device::Device, error::MirajazzError, state::DeviceStateUpdate};
 use openaction::{OUTBOUND_EVENT_MANAGER, SetImageEvent};
+use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
@@ -13,67 +14,91 @@ use crate::{
     },
 };
 
+// A device can be temporarily unavailable while the host starts (another
+// process still holds it, USB enumeration is late, ...). Keep retrying instead
+// of giving up until the device is replugged.
+const INIT_RETRY_DELAY: Duration = Duration::from_secs(1);
+const MAX_INIT_RETRY_DELAY: Duration = Duration::from_secs(30);
+
 /// Initializes a device and listens for events
 pub async fn device_task(candidate: CandidateDevice, token: CancellationToken) {
     log::info!("Running device task for {:?}", candidate);
 
-    // Wrap in a closure so we can use `?` operator
-    let device = async || -> Result<Device, MirajazzError> {
-        log::info!("Connecting to device...");
-        let device = connect(&candidate).await?;
-        log::info!("Device connected successfully");
-
-        // Try to set brightness - some devices may not support this command
-        log::info!("Setting brightness...");
-        if let Err(e) = device.set_brightness(50).await {
-            log::warn!(
-                "Failed to set brightness (this may be normal for this device): {}",
-                e
-            );
-            // Continue anyway - brightness setting might not be supported
-        } else {
-            log::info!("Brightness set successfully");
-        }
-
-        // Try to clear all button images - some devices may not support this command
-        log::info!("Clearing all button images...");
-        if let Err(e) = device.clear_all_button_images().await {
-            log::warn!(
-                "Failed to clear all button images (this may be normal for this device): {}",
-                e
-            );
-            // Continue anyway - clearing might not be supported or needed
-        } else {
-            log::info!("Button images cleared successfully");
-        }
-
-        // Try to flush - some devices may not need this
-        log::info!("Flushing device...");
-        if let Err(e) = device.flush().await {
-            log::warn!(
-                "Failed to flush device (this may be normal for this device): {}",
-                e
-            );
-            // Continue anyway
-        } else {
-            log::info!("Device flushed successfully");
-        }
-
-        Ok(device)
-    }()
-    .await;
-
-    let device: Device = match device {
-        Ok(device) => device,
-        Err(err) => {
-            handle_error(&candidate.id, err).await;
-
-            log::error!(
-                "Had error during device init, finishing device task: {:?}",
-                candidate
-            );
-
+    let mut retry_delay = INIT_RETRY_DELAY;
+    let device: Device = loop {
+        if token.is_cancelled() {
+            log::info!("Device task cancelled before {} connected", candidate.id);
             return;
+        }
+
+        // Wrap in a block so we can use `?` operator
+        let attempt: Result<Device, MirajazzError> = async {
+            log::info!("Connecting to device...");
+            let device = connect(&candidate).await?;
+            log::info!("Device connected successfully");
+
+            // Try to set brightness - some devices may not support this command
+            log::info!("Setting brightness...");
+            if let Err(e) = device.set_brightness(50).await {
+                log::warn!(
+                    "Failed to set brightness (this may be normal for this device): {}",
+                    e
+                );
+                // Continue anyway - brightness setting might not be supported
+            } else {
+                log::info!("Brightness set successfully");
+            }
+
+            // Try to clear all button images - some devices may not support this command
+            log::info!("Clearing all button images...");
+            if let Err(e) = device.clear_all_button_images().await {
+                log::warn!(
+                    "Failed to clear all button images (this may be normal for this device): {}",
+                    e
+                );
+                // Continue anyway - clearing might not be supported or needed
+            } else {
+                log::info!("Button images cleared successfully");
+            }
+
+            // Try to flush - some devices may not need this
+            log::info!("Flushing device...");
+            if let Err(e) = device.flush().await {
+                log::warn!(
+                    "Failed to flush device (this may be normal for this device): {}",
+                    e
+                );
+                // Continue anyway
+            } else {
+                log::info!("Device flushed successfully");
+            }
+
+            Ok(device)
+        }
+        .await;
+
+        match attempt {
+            Ok(device) => break device,
+            Err(err) => {
+                // Do not call handle_error here: it cancels this task's token
+                // and deregisters a device that was never registered.
+                log::error!(
+                    "Had error during device init for {}: {}. Retrying in {:?}",
+                    candidate.id,
+                    err,
+                    retry_delay
+                );
+
+                tokio::select! {
+                    _ = tokio::time::sleep(retry_delay) => {}
+                    _ = token.cancelled() => {
+                        log::info!("Device task cancelled while retrying {}", candidate.id);
+                        return;
+                    }
+                }
+
+                retry_delay = (retry_delay * 2).min(MAX_INIT_RETRY_DELAY);
+            }
         }
     };
 

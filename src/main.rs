@@ -12,6 +12,7 @@ use tokio::signal::unix::{SignalKind, signal};
 mod device;
 mod inputs;
 mod mappings;
+mod parent_watchdog;
 mod watcher;
 
 pub static DEVICES: LazyLock<RwLock<HashMap<String, Device>>> =
@@ -137,6 +138,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         simplelog::ColorChoice::Never,
     )
     .unwrap();
+
+    // Leave no orphan behind if OpenDeck dies without closing the socket.
+    parent_watchdog::spawn();
 
     tokio::select! {
         _ = connect() => {},
